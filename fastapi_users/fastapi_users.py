@@ -1,32 +1,17 @@
 from collections.abc import Sequence
 from typing import Generic, Literal
-
 from fastapi import APIRouter
-
 from fastapi_users import models, schemas
 from fastapi_users.authentication import AuthenticationBackend, Authenticator
 from fastapi_users.jwt import SecretType
 from fastapi_users.manager import UserManagerDependency
-from fastapi_users.router import (
-    get_auth_router,
-    get_register_router,
-    get_reset_password_router,
-    get_users_router,
-    get_verify_router,
-)
-
+from fastapi_users.router import get_auth_router, get_register_router, get_reset_password_router, get_users_router, get_verify_router
 try:
     from httpx_oauth.oauth2 import BaseOAuth2
-
-    from fastapi_users.router.oauth import (
-        CSRF_TOKEN_COOKIE_NAME,
-        get_oauth_associate_router,
-        get_oauth_router,
-    )
-except ModuleNotFoundError:  # pragma: no cover
-    BaseOAuth2 = type  # type: ignore
-    CSRF_TOKEN_COOKIE_NAME = ""  # type: ignore
-
+    from fastapi_users.router.oauth import CSRF_TOKEN_COOKIE_NAME, get_oauth_associate_router, get_oauth_router
+except ModuleNotFoundError:
+    BaseOAuth2 = type
+    CSRF_TOKEN_COOKIE_NAME = ''
 
 class FastAPIUsers(Generic[models.UP, models.ID]):
     """
@@ -39,30 +24,21 @@ class FastAPIUsers(Generic[models.UP, models.ID]):
     :attribute current_user: Dependency callable getter to inject authenticated user
     with a specific set of parameters.
     """
-
     authenticator: Authenticator[models.UP, models.ID]
 
-    def __init__(
-        self,
-        get_user_manager: UserManagerDependency[models.UP, models.ID],
-        auth_backends: Sequence[AuthenticationBackend[models.UP, models.ID]],
-    ):
+    def __init__(self, get_user_manager: UserManagerDependency[models.UP, models.ID], auth_backends: Sequence[AuthenticationBackend[models.UP, models.ID]]):
         self.authenticator = Authenticator(auth_backends, get_user_manager)
         self.get_user_manager = get_user_manager
         self.current_user = self.authenticator.current_user
 
-    def get_register_router(
-        self, user_schema: type[schemas.U], user_create_schema: type[schemas.UC]
-    ) -> APIRouter:
+    def get_register_router(self, user_schema: type[schemas.U], user_create_schema: type[schemas.UC]) -> APIRouter:
         """
         Return a router with a register route.
 
         :param user_schema: Pydantic schema of a public user.
         :param user_create_schema: Pydantic schema for creating a user.
         """
-        return get_register_router(
-            self.get_user_manager, user_schema, user_create_schema
-        )
+        pass
 
     def get_verify_router(self, user_schema: type[schemas.U]) -> APIRouter:
         """
@@ -70,17 +46,13 @@ class FastAPIUsers(Generic[models.UP, models.ID]):
 
         :param user_schema: Pydantic schema of a public user.
         """
-        return get_verify_router(self.get_user_manager, user_schema)
+        pass
 
     def get_reset_password_router(self) -> APIRouter:
         """Return a reset password process router."""
-        return get_reset_password_router(self.get_user_manager)
+        pass
 
-    def get_auth_router(
-        self,
-        backend: AuthenticationBackend[models.UP, models.ID],
-        requires_verification: bool = False,
-    ) -> APIRouter:
+    def get_auth_router(self, backend: AuthenticationBackend[models.UP, models.ID], requires_verification: bool=False) -> APIRouter:
         """
         Return an auth router for a given authentication backend.
 
@@ -88,29 +60,9 @@ class FastAPIUsers(Generic[models.UP, models.ID]):
         :param requires_verification: Whether the authentication
         require the user to be verified or not. Defaults to False.
         """
-        return get_auth_router(
-            backend,
-            self.get_user_manager,
-            self.authenticator,
-            requires_verification,
-        )
+        pass
 
-    def get_oauth_router(
-        self,
-        oauth_client: BaseOAuth2,
-        backend: AuthenticationBackend[models.UP, models.ID],
-        state_secret: SecretType,
-        redirect_url: str | None = None,
-        associate_by_email: bool = False,
-        is_verified_by_default: bool = False,
-        *,
-        csrf_token_cookie_name: str = CSRF_TOKEN_COOKIE_NAME,
-        csrf_token_cookie_path: str = "/",
-        csrf_token_cookie_domain: str | None = None,
-        csrf_token_cookie_secure: bool = True,
-        csrf_token_cookie_httponly: bool = True,
-        csrf_token_cookie_samesite: Literal["lax", "strict", "none"] = "lax",
-    ) -> APIRouter:
+    def get_oauth_router(self, oauth_client: BaseOAuth2, backend: AuthenticationBackend[models.UP, models.ID], state_secret: SecretType, redirect_url: str | None=None, associate_by_email: bool=False, is_verified_by_default: bool=False, *, csrf_token_cookie_name: str=CSRF_TOKEN_COOKIE_NAME, csrf_token_cookie_path: str='/', csrf_token_cookie_domain: str | None=None, csrf_token_cookie_secure: bool=True, csrf_token_cookie_httponly: bool=True, csrf_token_cookie_samesite: Literal['lax', 'strict', 'none']='lax') -> APIRouter:
         """
         Return an OAuth router for a given OAuth client and authentication backend.
 
@@ -134,36 +86,9 @@ class FastAPIUsers(Generic[models.UP, models.ID]):
         :param csrf_token_cookie_samesite: A string that specifies the samesite
         strategy for the cookie. Valid values are lax, strict and none. Defaults to lax.
         """
-        return get_oauth_router(
-            oauth_client,
-            backend,
-            self.get_user_manager,
-            state_secret,
-            redirect_url,
-            associate_by_email,
-            is_verified_by_default,
-            csrf_token_cookie_name=csrf_token_cookie_name,
-            csrf_token_cookie_path=csrf_token_cookie_path,
-            csrf_token_cookie_domain=csrf_token_cookie_domain,
-            csrf_token_cookie_secure=csrf_token_cookie_secure,
-            csrf_token_cookie_httponly=csrf_token_cookie_httponly,
-            csrf_token_cookie_samesite=csrf_token_cookie_samesite,
-        )
+        pass
 
-    def get_oauth_associate_router(
-        self,
-        oauth_client: BaseOAuth2,
-        user_schema: type[schemas.U],
-        state_secret: SecretType,
-        redirect_url: str | None = None,
-        requires_verification: bool = False,
-        csrf_token_cookie_name: str = CSRF_TOKEN_COOKIE_NAME,
-        csrf_token_cookie_path: str = "/",
-        csrf_token_cookie_domain: str | None = None,
-        csrf_token_cookie_secure: bool = True,
-        csrf_token_cookie_httponly: bool = True,
-        csrf_token_cookie_samesite: Literal["lax", "strict", "none"] = "lax",
-    ) -> APIRouter:
+    def get_oauth_associate_router(self, oauth_client: BaseOAuth2, user_schema: type[schemas.U], state_secret: SecretType, redirect_url: str | None=None, requires_verification: bool=False, csrf_token_cookie_name: str=CSRF_TOKEN_COOKIE_NAME, csrf_token_cookie_path: str='/', csrf_token_cookie_domain: str | None=None, csrf_token_cookie_secure: bool=True, csrf_token_cookie_httponly: bool=True, csrf_token_cookie_samesite: Literal['lax', 'strict', 'none']='lax') -> APIRouter:
         """
         Return an OAuth association router for a given OAuth client.
 
@@ -184,28 +109,9 @@ class FastAPIUsers(Generic[models.UP, models.ID]):
         :param csrf_token_cookie_samesite: A string that specifies the samesite
         strategy for the cookie. Valid values are lax, strict and none. Defaults to lax.
         """
-        return get_oauth_associate_router(
-            oauth_client,
-            self.authenticator,
-            self.get_user_manager,
-            user_schema,
-            state_secret,
-            redirect_url,
-            requires_verification,
-            csrf_token_cookie_name=csrf_token_cookie_name,
-            csrf_token_cookie_path=csrf_token_cookie_path,
-            csrf_token_cookie_domain=csrf_token_cookie_domain,
-            csrf_token_cookie_secure=csrf_token_cookie_secure,
-            csrf_token_cookie_httponly=csrf_token_cookie_httponly,
-            csrf_token_cookie_samesite=csrf_token_cookie_samesite,
-        )
+        pass
 
-    def get_users_router(
-        self,
-        user_schema: type[schemas.U],
-        user_update_schema: type[schemas.UU],
-        requires_verification: bool = False,
-    ) -> APIRouter:
+    def get_users_router(self, user_schema: type[schemas.U], user_update_schema: type[schemas.UU], requires_verification: bool=False) -> APIRouter:
         """
         Return a router with routes to manage users.
 
@@ -214,10 +120,4 @@ class FastAPIUsers(Generic[models.UP, models.ID]):
         :param requires_verification: Whether the endpoints
         require the users to be verified or not. Defaults to False.
         """
-        return get_users_router(
-            self.get_user_manager,
-            user_schema,
-            user_update_schema,
-            self.authenticator,
-            requires_verification,
-        )
+        pass
